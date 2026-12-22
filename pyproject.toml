@@ -1,0 +1,32 @@
+[project]
+name = "hmo-mcp-sample"
+version = "1.0.0"
+description = "MCP server for the HMO Licence API: check UK HMO licences from Claude, Cursor and other AI agents."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=2.4,<3",
+    "httpx2>=2.10",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+hmo-mcp-sample = "hmo_mcp.server:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hmo_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110

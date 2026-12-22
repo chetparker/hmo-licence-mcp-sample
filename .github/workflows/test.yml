@@ -1,0 +1,28 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+      - name: Build the Docker image and check it answers
+        run: |
+          docker build -t hmo-mcp-sample .
+          if docker run --rm hmo-mcp-sample; then echo "started without a token"; exit 1; fi
+          docker run -d --name mcp -p 8000:8000 -e MCP_ACCESS_TOKEN=ci-only-token-0123456789abcdef hmo-mcp-sample
+          curl -sf --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8000/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/mcp)" = 401
+          curl -sf http://localhost:8000/mcp -H "Authorization: Bearer ci-only-token-0123456789abcdef" \
+            -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            | grep -q '"serverInfo"'
